@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Панель{% endblock %}
+{% block content %}
+<h3>Панель — Role: {{ current_user.role }}</h3>
+<div class="row mt-3">
+  {% for r in requests %}
+  <div class="col-md-6">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h5 class="card-title">{{ r.title }}</h5>
+        <p class="card-text text-truncate">{{ r.description }}</p>
+        <p class="mb-1"><small class="text-muted">Автор: {{ r.author.username }} | {{ r.date_created.strftime('%d.%m.%Y %H:%M') }}</small></p>
+        <p><span class="badge bg-secondary">{{ r.status }}</span></p>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('request_detail', request_id=r.id) }}">Подробнее</a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <p>Заявок нет</p>
+  {% endfor %}
+</div>
+{% endblock %}

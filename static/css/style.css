@@ -1,0 +1,38 @@
+body {
+  background: #f8f9fa;
+  font-family: Inter, Arial, sans-serif;
+}
+
+.card-text.text-truncate {
+  max-height: 72px;
+  overflow: hidden;
+}
+
+.text-truncate {
+  display: block;
+}
+
+/* Navbar адаптивный */
+.navbar .nav-link {
+  color: #fff !important;
+}
+
+.navbar .nav-link:hover {
+  color: #e2e6ea !important;
+}
+
+@media (max-width: 576px) {
+  .navbar .nav-link {
+    font-size: 0.85rem;
+    padding: 0.25rem 0.5rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .navbar-brand {
+    font-size: 1rem;
+  }
+
+  .navbar-collapse {
+    text-align: center;
+  }
+}

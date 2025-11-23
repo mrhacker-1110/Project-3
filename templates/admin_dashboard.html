@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Админ{% endblock %}
+{% block content %}
+<h3>Админ-панель</h3>
+<p>Пользователи: {{ users|length }} | Заявки: {{ requests|length }}</p>
+<div class="row mt-3">
+  {% for r in requests %}
+    <div class="col-md-6">
+      <div class="card mb-3">
+        <div class="card-body">
+          <h5 class="card-title">{{ r.title }}</h5>
+          <p class="card-text text-truncate">{{ r.description }}</p>
+          <p class="mb-1"><small class="text-muted">Автор: {{ r.author.username }} | {{ r.date_created.strftime('%d.%m.%Y %H:%M') }}</small></p>
+          <p>Статус: <strong>{{ r.status }}</strong></p>
+          <a class="btn btn-sm btn-success" href="{{ url_for('admin_approve', request_id=r.id) }}">В работе</a>
+          <a class="btn btn-sm btn-primary" href="{{ url_for('admin_done', request_id=r.id) }}">Готово</a>
+          <a class="btn btn-sm btn-danger" href="{{ url_for('admin_reject', request_id=r.id) }}">Отклонить</a>
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('request_detail', request_id=r.id) }}">Подробнее</a>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Заявка{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h4>{{ req.title }}</h4>
+    <p>{{ req.description }}</p>
+    <p><small class="text-muted">Автор: {{ req.author.username }} | {{ req.date_created.strftime('%d.%m.%Y %H:%M') }}</small></p>
+    <p>Статус: <span class="badge bg-info">{{ req.status }}</span></p>
+
+    {% if form %}
+      <form method="post" class="mt-3">
+        {{ form.hidden_tag() }}
+        <div class="mb-2">{{ form.status(class="form-select") }}</div>
+        <button class="btn btn-primary">{{ form.submit.label.text }}</button>
+      </form>
+    {% endif %}
+
+    <a class="btn btn-secondary mt-2" href="{{ url_for('dashboard') }}">Назад</a>
+  </div>
+</div>
+{% endblock %}

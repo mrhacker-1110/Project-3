@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Главная{% endblock %}
+{% block content %}
+<div class="text-center mt-5">
+  <h1>CareHelp</h1>
+  <p class="lead">Платформа для помощи: есть те, кто помогает — и те, кто получает помощь.</p>
+  {% if not current_user.is_authenticated %}
+    <a class="btn btn-success" href="{{ url_for('register') }}">Регистрация</a>
+    <a class="btn btn-primary" href="{{ url_for('login') }}">Войти</a>
+  {% endif %}
+</div>
+{% endblock %}
