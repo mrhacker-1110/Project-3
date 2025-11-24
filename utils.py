@@ -1,61 +1,126 @@
-import os
-from datetime import datetime
-import pandas as pd
-from fpdf import FPDF
+from django.conf import settings
+from django.core.mail import send_mail
+from django.template.loader import render_to_string
+from django.utils.html import strip_tags
 
-EXPORT_DIR = 'exports'
-os.makedirs(EXPORT_DIR, exist_ok=True)
 
-# ------------------- Экспорт в Excel -------------------
-def export_requests_to_excel(requests):
-    data = []
-    for r in requests:
-        data.append({
-            'ID': r.id,
-            'Title': r.title,
-            'Description': r.description,
-            'Status': r.status,
-            'Author': r.author.username if r.author else '',
-            'Email': r.author.email if r.author else '',
-            'Date': r.date_created.strftime('%Y-%m-%d %H:%M')
-        })
-    df = pd.DataFrame(data)
-    filename = f"requests_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}.xlsx"
-    path = os.path.join(EXPORT_DIR, filename)
-    # Новый синтаксис pandas - убираем encoding
-    df.to_excel(path, index=False)
-    return path
+def send_donation_notification(donation):
+    """Отправка уведомления о пожертвовании"""
+    subject = f'Новое пожертвование для "{donation.help_request.title}"'
+    
+    html_message = render_to_string('emails/donation_notification.html', {
+        'donation': donation,
+        'help_request': donation.help_request,
+    })
+    
+    plain_message = strip_tags(html_message)
+    from_email = settings.DEFAULT_FROM_EMAIL
+    to_email = donation.help_request.user.email
+    
+    try:
+        send_mail(subject, plain_message, from_email, [to_email], html_message=html_message)
+        return True
+    except Exception as e:
+        print(f"Error sending email: {e}")
+        return False
 
-# ------------------- Экспорт в PDF -------------------
-def export_requests_to_pdf(requests):
-    pdf = FPDF()
-    pdf.set_auto_page_break(auto=True, margin=15)
-    pdf.add_page()
 
-    # Добавляем шрифты для кириллицы
-    pdf.add_font('DejaVu', '', 'DejaVuSans.ttf', uni=True)
-    pdf.add_font('DejaVu', 'B', 'DejaVuSans-Bold.ttf', uni=True)
-    pdf.set_font("DejaVu", size=12)
+def send_request_created_notification(help_request):
+    """Уведомление о создании заявки"""
+    subject = 'Ваша заявка на помощь создана'
+    
+    html_message = render_to_string('emails/request_created.html', {
+        'help_request': help_request,
+    })
+    
+    plain_message = strip_tags(html_message)
+    from_email = settings.DEFAULT_FROM_EMAIL
+    to_email = help_request.user.email
+    
+    try:
+        send_mail(subject, plain_message, from_email, [to_email], html_message=html_message)
+        return True
+    except Exception as e:
+        print(f"Error sending email: {e}")
+        return False
 
-    pdf.cell(0, 10, "Экспорт заявок", ln=True, align='C')
-    pdf.ln(5)
 
-    max_width = 180  # фиксированная ширина для multi_cell
+def format_currency(amount):
+    """Форматирование суммы в валюту"""
+    return f"${amount:,.2f}"
 
-    for r in requests:
-        pdf.set_font("DejaVu", 'B', 11)
-        pdf.multi_cell(max_width, 7, f"ID: {r.id}  |  Title: {r.title}")
-        pdf.set_font("DejaVu", size=10)
 
-        author_text = f"Author: {r.author.username if r.author else ''}\n<{r.author.email if r.author else ''}>"
-        pdf.multi_cell(max_width, 6, author_text)
+def calculate_progress(amount_collected, amount_needed):
+    """Расчет прогресса сбора средств"""
+    if amount_needed > 0:
+        percentage = (amount_collected / amount_needed) * 100
+        return min(percentage, 100)  # Максимум 100%
+    return 0
 
-        pdf.multi_cell(max_width, 6, f"Date: {r.date_created.strftime('%Y-%m-%d %H:%M')}")
-        pdf.multi_cell(max_width, 6, f"Status: {r.status}")
-        pdf.multi_cell(max_width, 6, f"Description: {r.description}")
-        pdf.ln(4)
 
-    filename = f"requests_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}.pdf"
-    path = os.path.join(EXPORT_DIR, filename)
-    pdf.output(path)
-    return path
+def validate_file_size(file, max_size_mb=10):
+    """Проверка размера файла"""
+    if file.size > max_size_mb * 1024 * 1024:
+        return False, f"Файл слишком большой. Максимальный размер: {max_size_mb}MB"
+    return True, ""
+
+
+def validate_file_extension(file, allowed_extensions):
+    """Проверка расширения файла"""
+    ext = file.name.split('.')[-1].lower()
+    if ext not in allowed_extensions:
+        return False, f"Недопустимое расширение файла. Разрешены: {', '.join(allowed_extensions)}"
+    return True, ""
+
+
+class TranslationHelper:
+    """Помощник для переводов"""
+    
+    translations = {
+        'en': {
+            'home': 'Home',
+            'create_request': 'Create Request',
+            'all_requests': 'All Requests',
+            'dashboard': 'Dashboard',
+            'logout': 'Logout',
+            'login': 'Login',
+            'register': 'Register',
+            'about': 'About Us',
+            'contact': 'Contact',
+            'help_someone': 'Help Someone',
+            'need_help': 'Need Help',
+            'donate_now': 'Donate Now',
+            'view_details': 'View Details',
+            'collected': 'Collected',
+            'goal': 'Goal',
+            'donors': 'Donors',
+        },
+        'ru': {
+            'home': 'Главная',
+            'create_request': 'Создать заявку',
+            'all_requests': 'Все заявки',
+            'dashboard': 'Личный кабинет',
+            'logout': 'Выйти',
+            'login': 'Войти',
+            'register': 'Регистрация',
+            'about': 'О нас',
+            'contact': 'Контакты',
+            'help_someone': 'Помочь кому-то',
+            'need_help': 'Нужна помощь',
+            'donate_now': 'Пожертвовать',
+            'view_details': 'Подробнее',
+            'collected': 'Собрано',
+            'goal': 'Цель',
+            'donors': 'Благотворителей',
+        }
+    }
+    
+    @classmethod
+    def get_translation(cls, key, language='ru'):
+        """Получить перевод"""
+        return cls.translations.get(language, {}).get(key, key)
+    
+    @classmethod
+    def get_all_translations(cls, language='ru'):
+        """Получить все переводы для языка"""
+        return cls.translations.get(language, {})

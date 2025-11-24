@@ -1,12 +1,48 @@
 {% extends 'base.html' %}
-{% block title %}Главная{% endblock %}
+{% block title %}Взаимопомощь{% endblock %}
 {% block content %}
-<div class="text-center mt-5">
-  <h1>CareHelp</h1>
-  <p class="lead">Платформа для помощи: есть те, кто помогает — и те, кто получает помощь.</p>
-  {% if not current_user.is_authenticated %}
-    <a class="btn btn-success" href="{{ url_for('register') }}">Регистрация</a>
-    <a class="btn btn-primary" href="{{ url_for('login') }}">Войти</a>
+<div class="container mt-5">
+  <h1 class="text-center display-3 mb-5 text-white">Взаимопомощь</h1>
+
+  {% if current_user.is_authenticated and current_user.role == 'receiver' %}
+    <div class="text-center mb-5">
+      <a href="{{ url_for('create_request') }}" class="btn btn-success btn-lg px-5">Создать сбор</a>
+    </div>
   {% endif %}
+
+  <div class="row g-4">
+    {% for r in requests %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card bg-white text-dark shadow-lg h-100">
+        <div class="card-body d-flex flex-column">
+          <h5 class="card-title text-primary">{{ r.title }}</h5>
+          <p class="text-muted">{{ r.description[:130] }}...</p>
+          
+          <div class="mt-auto">
+            <div class="d-flex justify-content-between fw-bold mb-2">
+              <span>{{ r.collected }} ₽</span>
+              <span>{{ r.target_amount }} ₽</span>
+            </div>
+            <div class="progress" style="height: 40px; border-radius: 50px;">
+              <div class="progress-bar bg-success fs-5" style="width: {{ (r.collected / r.target_amount * 100) }}%">
+                {{ '%.0f' % (r.collected / r.target_amount * 100) }}%
+              </div>
+            </div>
+            
+            <small class="mt-2 d-block">Автор: {{ r.author.username }}</small>
+
+            {% if current_user.is_authenticated and current_user.role == 'donor' and r.status == 'active' %}
+              <a href="{{ url_for('help_request', request_id=r.id) }}" class="btn btn-success w-100 mt-3">
+                Помочь
+              </a>
+            {% elif r.status == 'completed' %}
+              <div class="text-success text-center mt-3 fw-bold fs-4">Сбор завершён!</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
 </div>
 {% endblock %}

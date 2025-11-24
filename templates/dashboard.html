@@ -1,22 +1,205 @@
 {% extends 'base.html' %}
-{% block title %}Панель{% endblock %}
+
+{% block title %}Личный кабинет - {{ user.username }}{% endblock %}
+
 {% block content %}
-<h3>Панель — Role: {{ current_user.role }}</h3>
-<div class="row mt-3">
-  {% for r in requests %}
-  <div class="col-md-6">
-    <div class="card mb-3">
-      <div class="card-body">
-        <h5 class="card-title">{{ r.title }}</h5>
-        <p class="card-text text-truncate">{{ r.description }}</p>
-        <p class="mb-1"><small class="text-muted">Автор: {{ r.author.username }} | {{ r.date_created.strftime('%d.%m.%Y %H:%M') }}</small></p>
-        <p><span class="badge bg-secondary">{{ r.status }}</span></p>
-        <a class="btn btn-sm btn-primary" href="{{ url_for('request_detail', request_id=r.id) }}">Подробнее</a>
-      </div>
+<section class="py-5">
+    <div class="container">
+        <!-- Профиль пользователя -->
+        <div class="row mb-4">
+            <div class="col-lg-12">
+                <div class="card dashboard-card">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-2 text-center">
+                                {% if user.profile.avatar %}
+                                    <img src="{{ user.profile.avatar.url }}" class="user-avatar" alt="{{ user.username }}">
+                                {% else %}
+                                    <div class="user-avatar bg-primary text-white d-flex align-items-center justify-content-center">
+                                        <h1 class="mb-0">{{ user.username.0|upper }}</h1>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-8">
+                                <h2>{{ user.get_full_name|default:user.username }}</h2>
+                                <p class="text-muted mb-2">
+                                    <i class="fas fa-envelope"></i> {{ user.email }}
+                                </p>
+                                {% if user.profile.phone %}
+                                <p class="text-muted mb-2">
+                                    <i class="fas fa-phone"></i> {{ user.profile.phone }}
+                                </p>
+                                {% endif %}
+                                <span class="badge bg-primary">
+                                    {{ user.profile.get_user_type_display }}
+                                </span>
+                            </div>
+                            <div class="col-md-2 text-end">
+                                <a href="/profile/edit/" class="btn btn-outline-primary">
+                                    <i class="fas fa-edit"></i> Редактировать
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Статистика -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card text-center dashboard-card">
+                    <div class="card-body">
+                        <i class="fas fa-hand-holding-heart fa-3x text-primary mb-3"></i>
+                        <h3>{{ my_requests.count }}</h3>
+                        <p class="text-muted mb-0">Мои заявки</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center dashboard-card">
+                    <div class="card-body">
+                        <i class="fas fa-donate fa-3x text-success mb-3"></i>
+                        <h3>{{ my_donations.count }}</h3>
+                        <p class="text-muted mb-0">Мои пожертвования</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center dashboard-card">
+                    <div class="card-body">
+                        <i class="fas fa-dollar-sign fa-3x text-warning mb-3"></i>
+                        <h3>${{ my_donations|sum_donations }}</h3>
+                        <p class="text-muted mb-0">Всего пожертвовано</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Табы -->
+        <ul class="nav nav-tabs mb-4" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#my-requests" type="button">
+                    <i class="fas fa-list"></i> Мои заявки
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#my-donations" type="button">
+                    <i class="fas fa-heart"></i> Мои пожертвования
+                </button>
+            </li>
+        </ul>
+
+        <!-- Контент табов -->
+        <div class="tab-content">
+            <!-- Мои заявки -->
+            <div class="tab-pane fade show active" id="my-requests">
+                {% if my_requests %}
+                <div class="row">
+                    {% for request in my_requests %}
+                    <div class="col-lg-6 mb-4">
+                        <div class="card dashboard-card">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h5>{{ request.title }}</h5>
+                                    {% if request.status == 'completed' %}
+                                        <span class="badge bg-success">Завершена</span>
+                                    {% elif request.status == 'active' %}
+                                        <span class="badge bg-primary">Активна</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">Ожидает</span>
+                                    {% endif %}
+                                </div>
+                                
+                                <p class="text-muted">{{ request.reason|truncatewords:20 }}</p>
+                                
+                                <!-- Прогресс -->
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <small><strong>Собрано:</strong> ${{ request.amount_collected }}</small>
+                                        <small><strong>Цель:</strong> ${{ request.amount_needed }}</small>
+                                    </div>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-gradient-success" 
+                                             style="width: {{ request.progress_percentage }}%">
+                                            {{ request.progress_percentage|floatformat:0 }}%
+                                        </div>
+                                    </div>
+                                    <small class="text-success">
+                                        <i class="fas fa-users"></i> 
+                                        {{ request.donations.count }} благотворител{{ request.donations.count|pluralize:"ь,я,ей" }}
+                                    </small>
+                                </div>
+
+                                <div class="d-flex gap-2">
+                                    <a href="/request/{{ request.id }}/" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-eye"></i> Просмотр
+                                    </a>
+                                    {% if request.status == 'active' %}
+                                    <a href="/request/{{ request.id }}/edit/" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-edit"></i> Редактировать
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="card-footer text-muted">
+                                <small><i class="far fa-calendar"></i> Создана {{ request.created_at|date:"d.m.Y" }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-info text-center py-5">
+                    <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
+                    <h5>У вас пока нет заявок</h5>
+                    <p>Создайте свою первую заявку на помощь</p>
+                    <a href="/create-request/" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Создать заявку
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Мои пожертвования -->
+            <div class="tab-pane fade" id="my-donations">
+                {% if my_donations %}
+                <div class="list-group">
+                    {% for donation in my_donations %}
+                    <div class="list-group-item donation-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">
+                                    <i class="fas fa-hand-holding-usd text-success"></i>
+                                    {{ donation.help_request.title }}
+                                </h6>
+                                <p class="mb-1 text-muted">{{ donation.help_request.user.username }}</p>
+                                {% if donation.message %}
+                                <small class="text-muted">
+                                    <i class="fas fa-comment"></i> "{{ donation.message|truncatewords:15 }}"
+                                </small>
+                                {% endif %}
+                            </div>
+                            <div class="text-end">
+                                <h5 class="text-success mb-0">${{ donation.amount }}</h5>
+                                <small class="text-muted">{{ donation.created_at|date:"d.m.Y" }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-info text-center py-5">
+                    <i class="fas fa-heart fa-3x mb-3 d-block"></i>
+                    <h5>Вы еще никому не помогли</h5>
+                    <p>Начните помогать людям уже сегодня!</p>
+                    <a href="/help/" class="btn btn-primary">
+                        <i class="fas fa-hands-helping"></i> Помочь кому-то
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
     </div>
-  </div>
-  {% else %}
-  <p>Заявок нет</p>
-  {% endfor %}
-</div>
+</section>
 {% endblock %}
